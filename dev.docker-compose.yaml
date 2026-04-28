@@ -11,7 +11,6 @@ services:
       - DJANGO_SETTINGS_MODULE=attendee.settings.development
       - ENABLE_CHROME_SANDBOX=false
     command: "celery -A attendee worker -l INFO"
-    entrypoint: []
 
   attendee-scheduler-local:
     build: ./
@@ -79,6 +78,35 @@ services:
     volumes:
       - redis:/data/redis
 
+  minio:
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - attendee_network
+    restart: unless-stopped
+
+  minio-createbucket:
+    image: minio/mc
+    depends_on:
+      - minio
+    networks:
+      - attendee_network
+    entrypoint: >
+      /bin/sh -c "
+      /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin;
+      /usr/bin/mc mb -p myminio/attendee-recordings;
+      /usr/bin/mc anonymous set public myminio/attendee-recordings;
+      exit 0;
+      "
+
 networks:
   attendee_network:
     driver: bridge
@@ -86,3 +114,4 @@ networks:
 volumes:
   postgres:
   redis:
+  minio_data:

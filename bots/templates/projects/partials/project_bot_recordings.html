@@ -28,10 +28,17 @@
                     {% if recording.recording_type != RecordingTypes.NO_RECORDING %}
                         <div class="video-column">
                             {% if recording.state == RecordingStates.COMPLETE %}
-                                <video preload="auto" width="100%" controls id="recording-video">
-                                    <source src="{{ recording.url }}">
-                                    Your browser does not support the video tag.
-                                </video>
+                                {% if recording.recording_type == RecordingTypes.AUDIO_ONLY %}
+                                    <audio preload="auto" style="width: 100%; display: block;" controls class="recording-media mb-3">
+                                        <source src="{{ recording.url }}">
+                                        Your browser does not support the audio element.
+                                    </audio>
+                                {% else %}
+                                    <video preload="auto" width="100%" controls class="recording-media mb-3">
+                                        <source src="{{ recording.url }}">
+                                        Your browser does not support the video tag.
+                                    </video>
+                                {% endif %}
                                 {% include 'projects/partials/project_bot_recording_speaker_timeline.html' with speaker_timeline=recording.speaker_timeline %}
                             {% else %}
                                 <div class="d-flex align-items-center justify-content-center bg-light border rounded" style="height: 300px;">
@@ -88,7 +95,7 @@
 
     function seekVideo(element, timestamp_ms) {
         const container = element.closest('.recording-container');
-        const video = container.querySelector('video');
+        const video = container.querySelector('video, audio');
         if (video) {
             video.currentTime = timestamp_ms / 1000.0;
             video.play();
@@ -98,7 +105,7 @@
     // Speaker timeline initialization (position bars and wire up interactions once video duration is known)
     document.querySelectorAll('.speaker-timeline-wrapper').forEach(function(wrapper) {
         var recordingItem = wrapper.closest('.recording-item');
-        var video = recordingItem ? recordingItem.querySelector('video') : null;
+        var video = recordingItem ? recordingItem.querySelector('video, audio') : null;
         if (!video) return;
 
         var tracksCol = wrapper.querySelector('.speaker-timeline-tracks');
@@ -141,7 +148,7 @@
     });
 
     // Add highlighting functionality
-    document.querySelectorAll('video').forEach(video => {
+    document.querySelectorAll('video, audio').forEach(video => {
         video.addEventListener('timeupdate', function() {
             const container = this.closest('.recording-container');
             // Only query visible transcription content

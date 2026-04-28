@@ -2141,11 +2141,14 @@ class Recording(models.Model):
             return self.file.url
 
         # Generate a temporary signed URL that expires in 30 minutes (1800 seconds)
-        return self.file.storage.bucket.meta.client.generate_presigned_url(
+        presigned_url = self.file.storage.bucket.meta.client.generate_presigned_url(
             "get_object",
             Params={"Bucket": self.file.storage.bucket_name, "Key": self.file.name},
             ExpiresIn=1800,
         )
+        if settings.DEBUG and "minio:9000" in presigned_url:
+            presigned_url = presigned_url.replace("minio:9000", "localhost:9000")
+        return presigned_url
 
     OBJECT_ID_PREFIX = "rec_"
     object_id = models.CharField(max_length=32, unique=True, editable=False)
@@ -2870,11 +2873,14 @@ class BotDebugScreenshot(models.Model):
             return self.file.url
 
         # Generate a temporary signed URL that expires in 30 minutes (1800 seconds)
-        return self.file.storage.bucket.meta.client.generate_presigned_url(
+        presigned_url = self.file.storage.bucket.meta.client.generate_presigned_url(
             "get_object",
             Params={"Bucket": self.file.storage.bucket_name, "Key": self.file.name},
             ExpiresIn=1800,
         )
+        if settings.DEBUG and "minio:9000" in presigned_url:
+            presigned_url = presigned_url.replace("minio:9000", "localhost:9000")
+        return presigned_url
 
     def __str__(self):
         return f"Debug Screenshot {self.object_id} for event {self.bot_event}"
