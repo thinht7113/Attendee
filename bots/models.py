@@ -2140,14 +2140,16 @@ class Recording(models.Model):
         if settings.STORAGE_PROTOCOL == "azure":
             return self.file.url
 
+        # Hack for local development with MinIO:
+        if settings.DEBUG and "minio" in os.getenv("AWS_ENDPOINT_URL", ""):
+            return f"http://localhost:9000/{self.file.storage.bucket_name}/{self.file.name}"
+
         # Generate a temporary signed URL that expires in 30 minutes (1800 seconds)
         presigned_url = self.file.storage.bucket.meta.client.generate_presigned_url(
             "get_object",
             Params={"Bucket": self.file.storage.bucket_name, "Key": self.file.name},
             ExpiresIn=1800,
         )
-        if settings.DEBUG and "minio:9000" in presigned_url:
-            presigned_url = presigned_url.replace("minio:9000", "localhost:9000")
         return presigned_url
 
     OBJECT_ID_PREFIX = "rec_"
@@ -2872,14 +2874,16 @@ class BotDebugScreenshot(models.Model):
         if settings.STORAGE_PROTOCOL == "azure":
             return self.file.url
 
+        # Hack for local development with MinIO:
+        if settings.DEBUG and "minio" in os.getenv("AWS_ENDPOINT_URL", ""):
+            return f"http://localhost:9000/{self.file.storage.bucket_name}/{self.file.name}"
+
         # Generate a temporary signed URL that expires in 30 minutes (1800 seconds)
         presigned_url = self.file.storage.bucket.meta.client.generate_presigned_url(
             "get_object",
             Params={"Bucket": self.file.storage.bucket_name, "Key": self.file.name},
             ExpiresIn=1800,
         )
-        if settings.DEBUG and "minio:9000" in presigned_url:
-            presigned_url = presigned_url.replace("minio:9000", "localhost:9000")
         return presigned_url
 
     def __str__(self):
